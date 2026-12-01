@@ -60,7 +60,7 @@ export function LocalQualificationManager({ eventId, categories }: { eventId: st
       <Button disabled={busy || source === '__none__' || target === '__none__'} onClick={() => void run(async () => {
         const a = categories.find(c => c.id === source); const b = targets.find(c => c.id === target);
         if (!a || !b || a.category_id !== b.category_id) throw new Error('Las categorías local y nacional deben coincidir.');
-        const { error } = await supabase.from('local_qualification_rules').upsert({ source_category_id: source, target_category_id: target, qualifiers_per_group: count }, { onConflict: 'source_category_id' });
+        const { error } = await supabase.from('local_qualification_rules').upsert({ source_category_id: source, target_category_id: target, qualifiers_per_group: 1 }, { onConflict: 'source_category_id' });
         if (error) throw error; await load(); setPreview([]); toast({ title: 'Fases vinculadas' });
       })}><Save />Guardar fases</Button>
       <Button variant="outline" disabled={busy || !rule} onClick={() => void run(async () => {
