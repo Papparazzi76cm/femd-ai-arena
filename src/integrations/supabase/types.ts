@@ -22,6 +22,7 @@ export type Database = {
           id: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           age_group?: string | null
           created_at?: string | null
@@ -54,6 +55,7 @@ export type Database = {
           total_matches: number | null
           wins: number | null
         }
+        ComputedFields: never
         Insert: {
           category_id?: string | null
           created_at?: string | null
@@ -117,6 +119,7 @@ export type Database = {
           match_duration_minutes: number
           modality: Database["public"]["Enums"]["football_modality"]
         }
+        ComputedFields: never
         Insert: {
           category_id: string
           created_at?: string | null
@@ -161,6 +164,7 @@ export type Database = {
           teams_per_group: number | null
           tiebreaker_rules: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           event_category_id: string
@@ -198,6 +202,7 @@ export type Database = {
           facility_id: string
           id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           event_id: string
@@ -237,6 +242,7 @@ export type Database = {
           id: string
           image_url: string
         }
+        ComputedFields: never
         Insert: {
           caption?: string | null
           category?: string | null
@@ -285,6 +291,7 @@ export type Database = {
           wins: number | null
           yellow_cards: number | null
         }
+        ComputedFields: never
         Insert: {
           category_id?: string | null
           created_at?: string | null
@@ -362,6 +369,7 @@ export type Database = {
           team_ids: string[] | null
           title: string
         }
+        ComputedFields: never
         Insert: {
           brand_id?: string | null
           created_at?: string | null
@@ -410,6 +418,7 @@ export type Database = {
           name: string
           province: string | null
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           city?: string | null
@@ -439,6 +448,7 @@ export type Database = {
           name: string
           surface: Database["public"]["Enums"]["field_surface"]
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           display_order?: number | null
@@ -472,6 +482,7 @@ export type Database = {
           source_category_id: string
           target_category_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           qualifiers_per_group?: number
@@ -507,6 +518,7 @@ export type Database = {
           source_event_team_id: string
           target_event_team_id: string
         }
+        ComputedFields: never
         Insert: {
           rule_id: string
           source_event_team_id: string
@@ -551,6 +563,7 @@ export type Database = {
           player_id: string | null
           team_id: string
         }
+        ComputedFields: never
         Insert: {
           card_type: string
           created_at?: string
@@ -603,6 +616,7 @@ export type Database = {
           player_id: string | null
           team_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -653,6 +667,7 @@ export type Database = {
           photo_url: string | null
           player_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -713,6 +728,7 @@ export type Database = {
           started_at: string | null
           status: string | null
         }
+        ComputedFields: never
         Insert: {
           away_event_team_id?: string | null
           away_placeholder?: string | null
@@ -819,6 +835,7 @@ export type Database = {
           status: string
           token: string
         }
+        ComputedFields: never
         Insert: {
           accepted_at?: string | null
           assigned_at?: string | null
@@ -868,6 +885,7 @@ export type Database = {
           team_id: string | null
           yellow_cards: number | null
         }
+        ComputedFields: never
         Insert: {
           age?: number | null
           birth_date?: string | null
@@ -926,6 +944,7 @@ export type Database = {
           team_id: string
           yellow_cards: number | null
         }
+        ComputedFields: never
         Insert: {
           category?: string | null
           created_at?: string
@@ -984,6 +1003,7 @@ export type Database = {
           title: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           author_id?: string | null
           content?: string | null
@@ -1018,6 +1038,7 @@ export type Database = {
           submitted_at: string | null
           token_hash: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by: string
@@ -1057,6 +1078,7 @@ export type Database = {
           id: string
           sponsor_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           event_id: string
@@ -1095,6 +1117,7 @@ export type Database = {
           tier: string | null
           website: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
@@ -1124,6 +1147,7 @@ export type Database = {
           roster_role: string
           staff_position: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           event_team_id: string
@@ -1176,6 +1200,7 @@ export type Database = {
           parent_team_id: string | null
           province: string | null
         }
+        ComputedFields: never
         Insert: {
           autonomous_community?: string | null
           city?: string | null
@@ -1224,6 +1249,7 @@ export type Database = {
           name: string
           slug: string
         }
+        ComputedFields: never
         Insert: {
           display_order?: number
           id?: string
@@ -1251,6 +1277,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
