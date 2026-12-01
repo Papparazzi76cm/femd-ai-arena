@@ -31,6 +31,7 @@ interface GoalScorersDialogProps {
   categoryId?: string;
   homeEventTeamId?: string | null;
   awayEventTeamId?: string | null;
+  mesaAction?: (action: string, body: Record<string, unknown>) => Promise<any>;
 }
 
 export const GoalScorersDialog = ({
@@ -45,6 +46,7 @@ export const GoalScorersDialog = ({
   categoryId,
   homeEventTeamId,
   awayEventTeamId,
+  mesaAction,
 }: GoalScorersDialogProps) => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -156,6 +158,14 @@ export const GoalScorersDialog = ({
     try {
       const teamId = selectedTeam === 'home' ? homeTeamId : awayTeamId;
       
+      if (mesaAction) {
+        const res = await mesaAction('add_goal', { team_id: teamId, player_id: selectedPlayer || null, minute: minute || null });
+        if (!res?.success) throw new Error(res?.error || 'Error');
+        setGoals([...goals, res.record as MatchGoal]);
+        setSelectedPlayer('');
+        setMinute('');
+        return;
+      }
       const { data, error } = await supabase
         .from('match_goals')
         .insert({
@@ -184,6 +194,12 @@ export const GoalScorersDialog = ({
 
   const handleDeleteGoal = async (goalId: string) => {
     try {
+      if (mesaAction) {
+        const res = await mesaAction('delete_goal', { id: goalId });
+        if (!res?.success) throw new Error(res?.error || 'Error');
+        setGoals(goals.filter(g => g.id !== goalId));
+        return;
+      }
       await supabase.from('match_goals').delete().eq('id', goalId);
       const updated = goals.filter(g => g.id !== goalId);
       setGoals(updated);

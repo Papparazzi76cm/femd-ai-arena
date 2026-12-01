@@ -442,11 +442,8 @@ export const MesaMatchPanel = () => {
         }
       }
 
-      if (currentMvp) {
-        await supabase.from('match_mvps').update({ player_id: selectedMvp, photo_url: photoUrl }).eq('id', currentMvp.id);
-      } else {
-        await supabase.from('match_mvps').insert({ match_id: data.match.id, player_id: selectedMvp, photo_url: photoUrl });
-      }
+      const res = await callAction('save_mvp', { player_id: selectedMvp, photo_url: photoUrl });
+      if (!res?.success) throw new Error(res?.error || 'Error');
       toast({ title: '⭐ MVP guardado' });
       setMvpOpen(false);
       loadMvpData();
@@ -978,6 +975,7 @@ export const MesaMatchPanel = () => {
             categoryId={match.category_id || undefined}
             homeEventTeamId={match.home_event_team_id}
             awayEventTeamId={match.away_event_team_id}
+            mesaAction={callAction}
           />
         )}
 
@@ -995,6 +993,7 @@ export const MesaMatchPanel = () => {
             categoryId={match.category_id || undefined}
             homeEventTeamId={match.home_event_team_id}
             awayEventTeamId={match.away_event_team_id}
+            mesaAction={callAction}
           />
         )}
       </div>

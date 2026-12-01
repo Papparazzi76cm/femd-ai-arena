@@ -30,6 +30,7 @@ interface CardManagerDialogProps {
   categoryId?: string;
   homeEventTeamId?: string | null;
   awayEventTeamId?: string | null;
+  mesaAction?: (action: string, body: Record<string, unknown>) => Promise<any>;
   onCardsChanged?: () => void;
 }
 
@@ -45,6 +46,7 @@ export const CardManagerDialog = ({
   categoryId,
   homeEventTeamId,
   awayEventTeamId,
+  mesaAction,
   onCardsChanged,
 }: CardManagerDialogProps) => {
   const [loading, setLoading] = useState(true);
@@ -128,6 +130,15 @@ export const CardManagerDialog = ({
     setSaving(true);
     try {
       const teamId = selectedTeam === 'home' ? homeTeamId : awayTeamId;
+      if (mesaAction) {
+        const res = await mesaAction('add_card', { team_id: teamId, player_id: selectedPlayer, card_type: cardType, minute: minute || null });
+        if (!res?.success) throw new Error(res?.error || 'Error');
+        setCards([...cards, res.record as MatchCard]);
+        setSelectedPlayer('');
+        setMinute('');
+        onCardsChanged?.();
+        return;
+      }
       const { data, error } = await supabase
         .from('match_cards')
         .insert({
@@ -154,7 +165,12 @@ export const CardManagerDialog = ({
 
   const handleDeleteCard = async (cardId: string) => {
     try {
-      await supabase.from('match_cards').delete().eq('id', cardId);
+      if (mesaAction) {
+        const res = await mesaAction('delete_card', { id: cardId });
+        if (!res?.success) throw new Error(res?.error || 'Error');
+      } else {
+        await supabase.from('match_cards').delete().eq('id', cardId);
+      }
       setCards(cards.filter(c => c.id !== cardId));
       onCardsChanged?.();
     } catch (error) {

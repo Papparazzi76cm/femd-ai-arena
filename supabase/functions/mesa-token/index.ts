@@ -259,6 +259,56 @@ serve(async (req: Request) => {
         );
       }
 
+      if (["add_goal", "delete_goal", "add_card", "delete_card", "save_mvp"].includes(action ?? "")) {
+        const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+        if (assignment.status !== "accepted") return json({ error: "Debes aceptar la asignación primero" }, 403);
+        const matchId = assignment.match_id;
+        const { data: m } = await supabaseAdmin.from("matches").select("home_team_id, away_team_id").eq("id", matchId).single();
+        if (!m) return json({ error: "Partido no encontrado" }, 404);
+        const uuidRe = /^[0-9a-f-]{36}$/i;
+        const validTeam = (t: unknown) => typeof t === "string" && (t === m.home_team_id || t === m.away_team_id);
+        const validMinute = (v: unknown) => v === null || v === undefined || v === "" || (Number.isInteger(Number(v)) && Number(v) >= 0 && Number(v) <= 200);
+        const minuteVal = (v: unknown) => (v === null || v === undefined || v === "") ? null : Number(v);
+        const recalcScore = async () => {
+          const { data: goals } = await supabaseAdmin.from("match_goals").select("team_id").eq("match_id", matchId);
+          const list = goals ?? [];
+          await supabaseAdmin.from("matches").update({
+            home_score: list.filter((g) => g.team_id === m.home_team_id).length,
+            away_score: list.filter((g) => g.team_id === m.away_team_id).length,
+          }).eq("id", matchId);
+        };
+        if (action === "add_goal" || action === "add_card") {
+          if (!validTeam(body.team_id) || (body.player_id != null && !uuidRe.test(String(body.player_id))) || !validMinute(body.minute)) return json({ error: "Datos no válidos" }, 400);
+          if (action === "add_goal") {
+            const { data, error } = await supabaseAdmin.from("match_goals").insert({ match_id: matchId, team_id: body.team_id, player_id: body.player_id ?? null, minute: minuteVal(body.minute), is_own_goal: false }).select().single();
+            if (error) throw error;
+            await recalcScore();
+            return json({ success: true, record: data });
+          }
+          if (!["yellow", "red"].includes(String(body.card_type)) || !body.player_id) return json({ error: "Datos no válidos" }, 400);
+          const { data, error } = await supabaseAdmin.from("match_cards").insert({ match_id: matchId, team_id: body.team_id, player_id: body.player_id, card_type: body.card_type, minute: minuteVal(body.minute) }).select().single();
+          if (error) throw error;
+          return json({ success: true, record: data });
+        }
+        if (action === "delete_goal" || action === "delete_card") {
+          if (!uuidRe.test(String(body.id))) return json({ error: "Datos no válidos" }, 400);
+          const table = action === "delete_goal" ? "match_goals" : "match_cards";
+          const { error } = await supabaseAdmin.from(table).delete().eq("id", body.id).eq("match_id", matchId);
+          if (error) throw error;
+          if (action === "delete_goal") await recalcScore();
+          return json({ success: true });
+        }
+        // save_mvp
+        if (!uuidRe.test(String(body.player_id))) return json({ error: "Datos no válidos" }, 400);
+        const photo = typeof body.photo_url === "string" && body.photo_url.length < 1000 ? body.photo_url : null;
+        const { data: existing } = await supabaseAdmin.from("match_mvps").select("id, photo_url").eq("match_id", matchId).maybeSingle();
+        const { error } = existing
+          ? await supabaseAdmin.from("match_mvps").update({ player_id: body.player_id, photo_url: photo ?? existing.photo_url }).eq("id", existing.id)
+          : await supabaseAdmin.from("match_mvps").insert({ match_id: matchId, player_id: body.player_id, photo_url: photo });
+        if (error) throw error;
+        return json({ success: true });
+      }
+
       if (action === "reset_match") {
         if (assignment.status !== "accepted") {
           return new Response(
