@@ -76,7 +76,8 @@ export function LocalQualificationManager({ eventId, categories }: { eventId: st
         const directTeams = nationalTeams.filter(team => team.category_id === target);
         const nationalGroups = new Map<string, number>();
         directTeams.forEach(team => { const group = (team.group_name ?? '').trim(); if (group) nationalGroups.set(group, (nationalGroups.get(group) ?? 0) + 1); });
-        if (directTeams.length !== 18 || nationalGroups.size !== 6 || [...nationalGroups.values()].some(size => size !== 3)) {
+        const localTeamIds = new Set(localTeams.map(team => team.team_id));
+        if (directTeams.length !== 18 || directTeams.some(team => localTeamIds.has(team.team_id)) || nationalGroups.size !== 6 || [...nationalGroups.values()].some(size => size !== 3)) {
           throw new Error('Antes de calcular, la Fase Nacional debe tener los 18 equipos nuevos repartidos en 6 grupos de 3. Los 6 clasificados completarán los grupos de 4.');
         }
         setNames(Object.fromEntries(details.map((t: any) => [t.id, `${t.team?.name ?? t.team_id}${t.team_letter ? ` ${t.team_letter}` : ''}`])));
@@ -94,7 +95,8 @@ export function LocalQualificationManager({ eventId, categories }: { eventId: st
         const directTeams = (await tournamentService.getEventTeams(targetEvent)).filter(team => team.category_id === target);
         const directGroups = new Set(directTeams.map(team => (team.group_name ?? '').trim()).filter(Boolean));
         const assignedGroups = current.map(team => (groups[team.id] ?? '').trim());
-        if (directTeams.length !== 18 || directGroups.size !== 6 || assignedGroups.length !== 6 || new Set(assignedGroups).size !== 6 || assignedGroups.some(group => !directGroups.has(group))) {
+        const localTeamIds = new Set(currentTeams.filter(team => team.category_id === source).map(team => team.team_id));
+        if (directTeams.length !== 18 || directTeams.some(team => localTeamIds.has(team.team_id)) || directGroups.size !== 6 || assignedGroups.length !== 6 || new Set(assignedGroups).size !== 6 || assignedGroups.some(group => !directGroups.has(group))) {
           throw new Error('Asigna exactamente un clasificado a cada uno de los 6 grupos nacionales que ya contienen 3 equipos.');
         }
         if (current.map(t => t.id).sort().join() !== preview.map(t => t.id).sort().join()) throw new Error('Los resultados han cambiado. Calcula los clasificados de nuevo.');
