@@ -65,7 +65,7 @@ export function LocalQualificationManager({ eventId, categories }: { eventId: st
       })}><Save />Guardar fases</Button>
       <Button variant="outline" disabled={busy || !rule} onClick={() => void run(async () => {
         if (!rule) return;
-        const [teams, matches, details] = await Promise.all([tournamentService.getEventTeams(eventId), tournamentService.getMatches(eventId), tournamentService.getEventTeamsWithDetails(eventId)]);
+        const [teams, matches, details] = await Promise.all([tournamentService.getEventTeams(eventId), tournamentService.getMatches(eventId), tournamentService.getEventTeamsWithClubData(eventId)]);
         const localTeams = teams.filter(team => team.category_id === source);
         const localGroups = new Map<string, number>();
         localTeams.forEach(team => { const group = (team.group_name ?? '').trim(); if (group) localGroups.set(group, (localGroups.get(group) ?? 0) + 1); });
