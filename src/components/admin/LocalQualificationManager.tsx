@@ -20,7 +20,6 @@ export function LocalQualificationManager({ eventId, categories }: { eventId: st
   const [targetEvent, setTargetEvent] = useState('__none__');
   const [targets, setTargets] = useState<EventCategory[]>([]);
   const [target, setTarget] = useState('__none__');
-  const [count, setCount] = useState(1);
   const [rules, setRules] = useState<Rule[]>([]);
   const [preview, setPreview] = useState<EventTeam[]>([]);
   const [names, setNames] = useState<Record<string, string>>({});
@@ -52,7 +51,7 @@ export function LocalQualificationManager({ eventId, categories }: { eventId: st
   return <section className="space-y-4 border-t border-border pt-6">
     <h3 className="text-xl font-bold flex gap-2 items-center"><Trophy />Fase local → Fase nacional</h3>
     <div className="grid sm:grid-cols-2 gap-4">
-      <div><Label>Categoría local</Label><Select value={source} onValueChange={v => { setSource(v); setPreview([]); const saved = rules.find(r => r.source_category_id === v); setCount(saved?.qualifiers_per_group ?? 1); }}><SelectTrigger aria-label="Categoría local"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="__none__">Seleccionar</SelectItem>{categories.map(c => <SelectItem key={c.id} value={c.id}>{c.category?.name}</SelectItem>)}</SelectContent></Select></div>
+      <div><Label>Categoría local</Label><Select value={source} onValueChange={v => { setSource(v); setPreview([]); }}><SelectTrigger aria-label="Categoría local"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="__none__">Seleccionar</SelectItem>{categories.map(c => <SelectItem key={c.id} value={c.id}>{c.category?.name}</SelectItem>)}</SelectContent></Select></div>
       <div><Label>Competición nacional</Label><Select value={targetEvent} onValueChange={setTargetEvent}><SelectTrigger aria-label="Competición nacional"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="__none__">Seleccionar</SelectItem>{events.filter(e => e.id !== eventId && e.title.toLocaleLowerCase().includes('memorial cd victoria')).map(e => <SelectItem key={e.id} value={e.id}>{e.title}</SelectItem>)}</SelectContent></Select></div>
       <div><Label>Categoría nacional</Label><Select value={target} onValueChange={setTarget}><SelectTrigger aria-label="Categoría nacional"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="__none__">Seleccionar</SelectItem>{targets.map(c => <SelectItem key={c.id} value={c.id}>{c.category?.name}</SelectItem>)}</SelectContent></Select></div>
       <div><Label>Clasificados por grupo</Label><p className="rounded-md border px-3 py-2 text-sm text-muted-foreground">1 equipo (primero de cada grupo)</p></div>
