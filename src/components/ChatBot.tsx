@@ -57,7 +57,7 @@ export const ChatBot = () => {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${session.access_token}`,
         },
-        body: JSON.stringify({ messages: [...messages, userMessage].slice(-8).map(m => ({role:m.role, content:m.content.slice(0,1500)})) }),
+        body: JSON.stringify({ messages: [...messages, userMessage].filter(m => m.role === "user").slice(-8).map(m => ({role:"user", content:m.content.slice(0,1500)})) }),
       });
 
       if (!response.ok) {

@@ -39,16 +39,15 @@ serve(async (req) => {
       );
     }
 
-    // Only allow user/assistant turns with reasonable text content.
-    // This prevents callers from injecting their own `system` prompt.
-    const messages: { role: string; content: string }[] = [];
+    // Only forward user-supplied content as user messages. Never trust a client-supplied model or system role.
+    const messages: { role: "user"; content: string }[] = [];
     for (const m of rawMessages) {
       if (!m || typeof m !== "object") continue;
       const role = (m as { role?: unknown }).role;
       const content = (m as { content?: unknown }).content;
-      if (role !== "user" && role !== "assistant") continue;
+      if (role !== "user") continue;
       if (typeof content !== "string" || content.trim().length === 0) continue;
-      messages.push({ role, content: content.slice(0, 1500) });
+      messages.push({ role: "user", content: content.slice(0, 1500) });
     }
 
     if (messages.length === 0) {
