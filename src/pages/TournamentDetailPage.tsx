@@ -1,4 +1,5 @@
 import { fetchAllRows } from '@/services/fetchAllRows';
+import { formatKnockoutPlaceholder } from '@/lib/knockoutLabels';
 import { useEffect, useState, useMemo } from "react";
 import { useParams, Link } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -41,6 +42,8 @@ interface EventTeam {
 
 interface Match {
   id: string;
+  event_id: string;
+  category_id: string | null;
   match_number: number | null;
   match_date: string | null;
   phase: string;
@@ -835,7 +838,7 @@ export function TournamentDetailPage() {
                               </div>
                               <div className="space-y-2 pl-4">
                                 {sectionMatches.map((match) => (
-                                  <ResultRow key={match.id} match={match} onClick={() => setSelectedMatchDetail(match)} />
+                                  <ResultRow key={match.id} match={match} matches={matches} onClick={() => setSelectedMatchDetail(match)} />
                                 ))}
                               </div>
                             </div>
@@ -1158,7 +1161,8 @@ export function TournamentDetailPage() {
 
         {/* Match Detail Dialog */}
         <MatchDetailDialog 
-          match={selectedMatchDetail} 
+          match={selectedMatchDetail}
+          matches={matches}
           onClose={() => setSelectedMatchDetail(null)} 
         />
       </div>
@@ -1167,11 +1171,11 @@ export function TournamentDetailPage() {
 }
 
 // Helper to get display name for a match side
-function getMatchSideName(match: Match, side: 'home' | 'away'): string {
+function getMatchSideName(match: Match, side: 'home' | 'away', matches: readonly Match[]): string {
   const team = side === 'home' ? match.home_team : match.away_team;
   const placeholder = side === 'home' ? match.home_placeholder : match.away_placeholder;
   if (team) return team.name;
-  if (placeholder) return placeholder;
+  if (placeholder) return formatKnockoutPlaceholder(placeholder, match, matches);
   return 'Por determinar';
 }
 
@@ -1187,13 +1191,13 @@ function isPlaceholder(match: Match, side: 'home' | 'away'): boolean {
 
 // Result Row Component - Mobile-first: collapsed card on mobile (tap to expand),
 // horizontal row on md+. Expanded view shows phase/date/venue + button to open match sheet.
-function ResultRow({ match, onClick }: { match: Match; onClick?: () => void }) {
+function ResultRow({ match, matches, onClick }: { match: Match; matches: readonly Match[]; onClick?: () => void }) {
   const [isExpanded, setIsExpanded] = useState(false);
   const isCompleted = isCompletedStatus(match.status);
   const hasHomeWon = isCompleted && match.home_score !== null && match.away_score !== null && match.home_score > match.away_score;
   const hasAwayWon = isCompleted && match.home_score !== null && match.away_score !== null && match.away_score > match.home_score;
-  const homeName = getMatchSideName(match, 'home');
-  const awayName = getMatchSideName(match, 'away');
+  const homeName = getMatchSideName(match, 'home', matches);
+  const awayName = getMatchSideName(match, 'away', matches);
   const homeLogo = getMatchSideLogo(match, 'home');
   const awayLogo = getMatchSideLogo(match, 'away');
   const homeIsPlaceholder = isPlaceholder(match, 'home');
@@ -1355,7 +1359,7 @@ function ResultRow({ match, onClick }: { match: Match; onClick?: () => void }) {
 // Phase display label helper (using the one defined at module level)
 
 // Match Detail Dialog
-function MatchDetailDialog({ match, onClose }: { match: Match | null; onClose: () => void }) {
+function MatchDetailDialog({ match, matches, onClose }: { match: Match | null; matches: readonly Match[]; onClose: () => void }) {
   const [goals, setGoals] = useState<any[]>([]);
   const [mvp, setMvp] = useState<any>(null);
   const [loading, setLoading] = useState(false);
@@ -1375,8 +1379,8 @@ function MatchDetailDialog({ match, onClose }: { match: Match | null; onClose: (
   if (!match) return null;
 
   const isCompleted = isCompletedStatus(match.status);
-  const homeName = getMatchSideName(match, 'home');
-  const awayName = getMatchSideName(match, 'away');
+  const homeName = getMatchSideName(match, 'home', matches);
+  const awayName = getMatchSideName(match, 'away', matches);
   const homeLogo = getMatchSideLogo(match, 'home');
   const awayLogo = getMatchSideLogo(match, 'away');
   const homeGoals = goals.filter(g => g.team_id === match.home_team?.id);
@@ -1493,12 +1497,12 @@ function MatchDetailDialog({ match, onClose }: { match: Match | null; onClose: (
 }
 
 // Match Card Component (kept for other uses)
-function MatchCard({ match, isFinal = false }: { match: Match; isFinal?: boolean }) {
+function MatchCard({ match, matches, isFinal = false }: { match: Match; matches: readonly Match[]; isFinal?: boolean }) {
   const isCompleted = isCompletedStatus(match.status);
   const hasHomeWon = isCompleted && match.home_score !== null && match.away_score !== null && match.home_score > match.away_score;
   const hasAwayWon = isCompleted && match.home_score !== null && match.away_score !== null && match.away_score > match.home_score;
-  const homeName = getMatchSideName(match, 'home');
-  const awayName = getMatchSideName(match, 'away');
+  const homeName = getMatchSideName(match, 'home', matches);
+  const awayName = getMatchSideName(match, 'away', matches);
   const homeLogo = getMatchSideLogo(match, 'home');
   const awayLogo = getMatchSideLogo(match, 'away');
   const homeIsPlaceholder = isPlaceholder(match, 'home');

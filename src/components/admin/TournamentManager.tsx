@@ -1,4 +1,5 @@
 import { matchDateToInput, matchDateToUTC } from '@/lib/matchDateTime';
+import { formatKnockoutPlaceholder } from '@/lib/knockoutLabels';
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -556,7 +557,7 @@ export const TournamentManager = ({ eventId }: TournamentManagerProps) => {
     const teamId = side === 'home' ? match.home_team_id : match.away_team_id;
     const placeholder = side === 'home' ? (match as any).home_placeholder : (match as any).away_placeholder;
     if (teamId) return getTeamName(teamId);
-    if (placeholder) return placeholder;
+    if (placeholder) return formatKnockoutPlaceholder(placeholder, match, matches);
     return 'Por determinar';
   };
 

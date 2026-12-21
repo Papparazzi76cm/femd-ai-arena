@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { tournamentService } from '@/services/tournamentService';
+import { bracketMatchCode } from '@/lib/knockoutLabels';
 import { EventTeam, Match } from '@/types/tournament';
 import { Team, EventCategory } from '@/types/database';
 import { AlertTriangle, Plus, Trash2, Swords, Link2, ChevronRight, Check } from 'lucide-react';
@@ -103,7 +104,10 @@ const PHASE_OPTIONS: Record<string, string> = {
 
 function positionToLabel(posKey: string): string {
   if (!posKey) return '';
-  const [type, rest] = posKey.split(':');
+  const separator = posKey.indexOf(':');
+  if (separator < 0) return posKey;
+  const type = posKey.slice(0, separator);
+  const rest = posKey.slice(separator + 1);
   if (type === 'group') {
     const [group, pos] = rest.split('-');
     return `${pos}º Grupo ${group}`;
@@ -113,8 +117,9 @@ function positionToLabel(posKey: string): string {
     const ordinal = rank === '1' ? '1er' : `${rank}º`;
     return `${ordinal} Mejor ${pos}º`;
   }
-  if (type === 'winner') return `Ganador ${rest.includes('::') ? rest.split('::')[1] : rest}`;
-  if (type === 'loser') return `Perdedor ${rest.includes('::') ? rest.split('::')[1] : rest}`;
+  // Persist the source match ID, not its display code. Codes may repeat by tier/category.
+  if (type === 'winner') return `Ganador ${rest.split('::')[0]}`;
+  if (type === 'loser') return `Perdedor ${rest.split('::')[0]}`;
   return posKey;
 }
 
@@ -228,11 +233,11 @@ export const KnockoutBracketGenerator = ({
     // Include existing knockout matches from DB — strictly filtered by tier
     knockoutMatches.forEach(m => {
       if (tierPrefix && !m.phase?.startsWith(tierPrefix)) return;
-      const matchLabel = m.group_name || (m.match_number ? `P${m.match_number}` : m.id.slice(0, 4));
+      const matchLabel = bracketMatchCode(m);
       const phaseLabel = PHASE_OPTIONS[m.phase] || m.phase;
       // Use match id in the value to avoid collisions between tiers using same code (e.g. C1 in Oro and Plata)
       pushUnique(`winner:${m.id}::${matchLabel}`, `Ganador ${matchLabel} (${phaseLabel})`);
-      pushUnique(`loser:${m.id}::${matchLabel}`, `Perdedor ${m.id.slice(0,4)} (${phaseLabel})`);
+      pushUnique(`loser:${m.id}::${matchLabel}`, `Perdedor ${matchLabel} (${phaseLabel})`);
     });
 
     // Include brackets created in this wizard session — also strictly filtered by tier
