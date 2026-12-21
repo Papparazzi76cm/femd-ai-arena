@@ -1,4 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
+import { assertLegacyAdmin } from '@/lib/adminSecurityMigration';
 import { PUBLIC_HISTORY_FIELDS } from '@/lib/publicFields';
 
 export interface PlayerTeamHistory {
@@ -19,7 +20,11 @@ export interface PlayerTeamHistory {
 
 export const playerHistoryService = {
   async getByPlayer(playerId: string): Promise<PlayerTeamHistory[]> {
-    const { data, error } = await supabase.rpc('femd_admin_player_history', { p_player_id: playerId });
+    let { data, error } = await supabase.rpc('femd_admin_player_history', { p_player_id: playerId });
+    if (error) {
+      await assertLegacyAdmin(error);
+      ({ data, error } = await supabase.from('player_team_history').select('*').eq('player_id', playerId).order('start_date', { ascending: false }));
+    }
     if (error) throw error;
     return data || [];
   },

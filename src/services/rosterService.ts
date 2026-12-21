@@ -1,5 +1,6 @@
 import { supabase } from '@/integrations/supabase/client';
 import { TeamRoster, Participant } from '@/types/database';
+import { assertLegacyAdmin } from '@/lib/adminSecurityMigration';
 import { PUBLIC_PARTICIPANT_FIELDS } from '@/lib/publicFields';
 
 export const rosterService = {
@@ -17,7 +18,11 @@ export const rosterService = {
     if (error) throw error;
     const rows = (data || []) as unknown as TeamRoster[];
     if (rows.length === 0) return rows;
-    const { data: privateRows, error: privateError } = await supabase.rpc('femd_admin_participants', { p_ids: rows.map(r => r.participant_id) });
+    let { data: privateRows, error: privateError } = await supabase.rpc('femd_admin_participants', { p_ids: rows.map(r => r.participant_id) });
+    if (privateError) {
+      await assertLegacyAdmin(privateError);
+      ({ data: privateRows, error: privateError } = await supabase.from('participants').select('*').in('id', rows.map(r => r.participant_id)));
+    }
     if (privateError) throw privateError;
     const byId = new Map((privateRows || []).map(p => [p.id, p]));
     return rows.map(r => ({ ...r, participant: byId.get(r.participant_id) || r.participant })) as TeamRoster[];
@@ -70,7 +75,11 @@ export const rosterService = {
 
   // Buscar jugador por DNI
   async findPlayerByDNI(dni: string): Promise<Participant | null> {
-    const { data, error } = await supabase.rpc('femd_admin_participants', { p_dni: dni, p_limit: 2 });
+    let { data, error } = await supabase.rpc('femd_admin_participants', { p_dni: dni, p_limit: 2 });
+    if (error) {
+      await assertLegacyAdmin(error);
+      ({ data, error } = await supabase.from('participants').select('*').eq('dni', dni).limit(2));
+    }
     if (error) throw error;
     if ((data || []).length > 1) throw new Error('DNI duplicado: revisa las fichas antes de continuar.');
     return (data?.[0] || null) as Participant | null;
