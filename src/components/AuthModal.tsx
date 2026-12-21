@@ -145,7 +145,7 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
-              minLength={6}
+              minLength={isLogin ? 1 : 12}
               className="mt-1 h-11"
             />
             {!isLogin && (

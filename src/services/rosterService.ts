@@ -1,5 +1,6 @@
 import { supabase } from '@/integrations/supabase/client';
 import { TeamRoster, Participant } from '@/types/database';
+import { PUBLIC_PARTICIPANT_FIELDS } from '@/lib/publicFields';
 
 export const rosterService = {
   // Obtener plantilla de un equipo en un evento
@@ -8,13 +9,18 @@ export const rosterService = {
       .from('team_rosters')
       .select(`
         *,
-        participant:participants(*)
+        participant:participants(id,team_id,name,position,number,photo_url,created_at,age,matches_played,goals_scored,yellow_cards,red_cards)
       `)
       .eq('event_team_id', eventTeamId)
       .order('jersey_number', { ascending: true });
 
     if (error) throw error;
-    return (data || []) as unknown as TeamRoster[];
+    const rows = (data || []) as unknown as TeamRoster[];
+    if (rows.length === 0) return rows;
+    const { data: privateRows, error: privateError } = await supabase.rpc('femd_admin_participants', { p_ids: rows.map(r => r.participant_id) });
+    if (privateError) throw privateError;
+    const byId = new Map((privateRows || []).map(p => [p.id, p]));
+    return rows.map(r => ({ ...r, participant: byId.get(r.participant_id) || r.participant })) as TeamRoster[];
   },
 
   // Añadir jugador a la plantilla
@@ -64,17 +70,10 @@ export const rosterService = {
 
   // Buscar jugador por DNI
   async findPlayerByDNI(dni: string): Promise<Participant | null> {
-    const { data, error } = await supabase
-      .from('participants')
-      .select('*')
-      .eq('dni', dni)
-      .single();
-
-    if (error) {
-      if (error.code === 'PGRST116') return null; // No encontrado
-      throw error;
-    }
-    return data as unknown as Participant;
+    const { data, error } = await supabase.rpc('femd_admin_participants', { p_dni: dni, p_limit: 2 });
+    if (error) throw error;
+    if ((data || []).length > 1) throw new Error('DNI duplicado: revisa las fichas antes de continuar.');
+    return (data?.[0] || null) as Participant | null;
   },
 
   // Crear jugador si no existe por DNI
@@ -93,7 +92,7 @@ export const rosterService = {
     const { data, error } = await supabase
       .from('participants')
       .insert(playerData)
-      .select()
+      .select(PUBLIC_PARTICIPANT_FIELDS)
       .single();
 
     if (error) throw error;
@@ -133,7 +132,7 @@ export const rosterService = {
 
         imported++;
       } catch (error) {
-        console.error('Error importando jugador:', player, error);
+        console.error('Error importando jugador');
         errors++;
       }
     }

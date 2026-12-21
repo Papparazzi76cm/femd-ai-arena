@@ -1,8 +1,10 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.81.1";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Cache-Control': 'no-store',
 };
 
 serve(async (req) => {
@@ -11,10 +13,26 @@ serve(async (req) => {
   }
 
   try {
-    const body = await req.json().catch(() => null);
+    const json = (error: string, status: number) => new Response(JSON.stringify({ error }), {
+      status, headers: { ...corsHeaders, "Content-Type": "application/json" }
+    });
+    if (req.method !== 'POST') return json('Método no permitido.', 405);
+    const auth = req.headers.get('Authorization') || '';
+    if (!auth.startsWith('Bearer ')) return json('Inicia sesión para conversar con la IA.', 401);
+    const admin = createClient(Deno.env.get('SUPABASE_URL') || '', Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '', {
+      auth: { persistSession: false, autoRefreshToken: false }
+    });
+    const { data: { user }, error: authError } = await admin.auth.getUser(auth.slice(7));
+    if (authError || !user || user.is_anonymous || !user.email_confirmed_at)
+      return json('Inicia sesión y verifica tu correo para conversar con la IA.', 401);
+    if (Number(req.headers.get('content-length') || 0) > 16000) return json('Mensaje demasiado largo.', 413);
+    const raw = await req.text();
+    if (raw.length > 16000) return json('Mensaje demasiado largo.', 413);
+    let body;
+    try { body = JSON.parse(raw); } catch { return json('Formato de mensajes no válido.', 400); }
     const rawMessages = body?.messages;
 
-    if (!Array.isArray(rawMessages) || rawMessages.length === 0 || rawMessages.length > 40) {
+    if (!Array.isArray(rawMessages) || rawMessages.length === 0 || rawMessages.length > 8) {
       return new Response(
         JSON.stringify({ error: "Formato de mensajes no válido" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -30,7 +48,7 @@ serve(async (req) => {
       const content = (m as { content?: unknown }).content;
       if (role !== "user" && role !== "assistant") continue;
       if (typeof content !== "string" || content.trim().length === 0) continue;
-      messages.push({ role, content: content.slice(0, 4000) });
+      messages.push({ role, content: content.slice(0, 1500) });
     }
 
     if (messages.length === 0) {
@@ -57,7 +75,10 @@ Tu misión es:
 
 Mantén tus respuestas claras, concisas y útiles. Si no tienes información específica, ofrece ayuda general y sugiere contactar directamente con FEMD TORNEOS.`;
 
-    console.log('Calling Lovable AI Gateway...');
+    // Fail closed on a budget error. The reservation is atomic across instances.
+    const { data: allowed, error: budgetError } = await admin.rpc('femd_reserve_chat_request', { p_user_id: user.id });
+    if (budgetError) return json('IA temporalmente no disponible.', 503);
+    if (allowed !== true) return json('Límite diario alcanzado. Vuelve mañana o utiliza Contacto.', 429);
     
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
@@ -71,6 +92,7 @@ Mantén tus respuestas claras, concisas y útiles. Si no tienes información esp
           { role: "system", content: systemPrompt },
           ...messages,
         ],
+        max_tokens: 350,
         stream: true,
       }),
     });
@@ -95,8 +117,7 @@ Mantén tus respuestas claras, concisas y útiles. Si no tienes información esp
         );
       }
       
-      const errorText = await response.text();
-      console.error("AI gateway error:", response.status, errorText);
+      console.error("AI gateway error:", response.status);
       return new Response(
         JSON.stringify({ error: "Error al conectar con el servicio de IA" }), 
         {
@@ -113,7 +134,7 @@ Mantén tus respuestas claras, concisas y útiles. Si no tienes información esp
   } catch (error) {
     console.error("Chat error:", error);
     return new Response(
-      JSON.stringify({ error: error instanceof Error ? error.message : "Error desconocido" }), 
+      JSON.stringify({ error: "No se pudo completar la consulta." }),
       {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },

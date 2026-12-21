@@ -98,7 +98,7 @@ export const GoalScorersDialog = ({
               .eq('roster_role', 'player');
             if (homeRosters && homeRosters.length > 0) {
               const pIds = homeRosters.map(r => r.participant_id);
-              const { data } = await supabase.from('participants').select('*').in('id', pIds);
+              const { data } = await supabase.from('participants').select('id,team_id,name,position,number,photo_url,created_at,age,matches_played,goals_scored,yellow_cards,red_cards').in('id', pIds);
               const jerseyMap = new Map(homeRosters.map(r => [r.participant_id, r.jersey_number]));
               homeRosterPlayers = ((data || []) as Participant[])
                 .map(p => ({ ...p, number: jerseyMap.get(p.id) ?? null }))
@@ -113,7 +113,7 @@ export const GoalScorersDialog = ({
               .eq('roster_role', 'player');
             if (awayRosters && awayRosters.length > 0) {
               const pIds = awayRosters.map(r => r.participant_id);
-              const { data } = await supabase.from('participants').select('*').in('id', pIds);
+              const { data } = await supabase.from('participants').select('id,team_id,name,position,number,photo_url,created_at,age,matches_played,goals_scored,yellow_cards,red_cards').in('id', pIds);
               const jerseyMap = new Map(awayRosters.map(r => [r.participant_id, r.jersey_number]));
               awayRosterPlayers = ((data || []) as Participant[])
                 .map(p => ({ ...p, number: jerseyMap.get(p.id) ?? null }))

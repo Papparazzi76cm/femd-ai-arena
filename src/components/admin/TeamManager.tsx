@@ -117,7 +117,7 @@ export const TeamManager = () => {
 
   const loadParticipants = async (teamId: string) => {
     try {
-      const data = await participantService.getByTeam(teamId);
+      const data = await participantService.getAdminByTeam(teamId);
       setParticipants(data);
     } catch (error) {
       toast({

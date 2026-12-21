@@ -22,8 +22,6 @@ interface AssignmentData {
     id: string;
     match_id: string;
     mesa_name: string;
-    phone: string;
-    token: string;
     status: string;
     accepted_at: string | null;
   };
@@ -85,14 +83,6 @@ export const MesaMatchPanel = () => {
   const loadData = useCallback(async () => {
     if (!token) return;
     try {
-      const { data: result, error: fnError } = await supabase.functions.invoke('mesa-token', {
-        body: null,
-        method: 'GET',
-        headers: {},
-      });
-
-      // Since functions.invoke uses POST, we use query params approach differently
-      // Let's use fetch directly
       const projectId = import.meta.env.VITE_SUPABASE_PROJECT_ID;
       const anonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
       
@@ -387,7 +377,7 @@ export const MesaMatchPanel = () => {
           const loadRoster = async (etId: string) => {
             const { data: rosters } = await supabase.from('team_rosters').select('participant_id, jersey_number').eq('event_team_id', etId).eq('roster_role', 'player');
             if (rosters && rosters.length > 0) {
-              const { data } = await supabase.from('participants').select('*').in('id', rosters.map(r => r.participant_id));
+              const { data } = await supabase.from('participants').select('id,team_id,name,position,number,photo_url,created_at,age,matches_played,goals_scored,yellow_cards,red_cards').in('id', rosters.map(r => r.participant_id));
               const jerseyMap = new Map(rosters.map(r => [r.participant_id, r.jersey_number]));
               return (data || [])
                 .map((p: any) => ({ ...p, number: jerseyMap.get(p.id) ?? null }))
@@ -403,7 +393,7 @@ export const MesaMatchPanel = () => {
       // No fallback by team_id: only show players registered in the roster for
       // this event + category, never the full historical club roster.
 
-      const { data: mvpData } = await supabase.from('match_mvps').select('*, player:participants(*)').eq('match_id', data.match.id).maybeSingle();
+      const { data: mvpData } = await supabase.from('match_mvps').select('*, player:participants(id,team_id,name,position,number,photo_url,created_at,age,matches_played,goals_scored,yellow_cards,red_cards)').eq('match_id', data.match.id).maybeSingle();
 
       setMvpPlayers([
         ...homePlayers.map((p: any) => ({ ...p, _teamName: data.homeTeam?.name })),
@@ -427,22 +417,19 @@ export const MesaMatchPanel = () => {
     if (!selectedMvp || !data?.match?.id) return;
     setMvpLoading(true);
     try {
-      let photoUrl = currentMvp?.photo_url || null;
-      
-      // Upload photo if selected
+      let photoData: string | undefined;
       if (mvpPhotoFile) {
-        const ext = mvpPhotoFile.name.split('.').pop();
-        const fileName = `mvp/${data.match.id}_${Date.now()}.${ext}`;
-        const { error: uploadError } = await supabase.storage
-          .from('imagenes-torneos')
-          .upload(fileName, mvpPhotoFile, { upsert: true });
-        if (!uploadError) {
-          const { data: urlData } = supabase.storage.from('imagenes-torneos').getPublicUrl(fileName);
-          photoUrl = urlData.publicUrl;
+        if (!['image/jpeg','image/png','image/webp'].includes(mvpPhotoFile.type) || mvpPhotoFile.size > 2 * 1024 * 1024) {
+          throw new Error('Foto JPG, PNG o WebP de máximo 2 MB.');
         }
+        photoData = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result));
+          reader.onerror = reject;
+          reader.readAsDataURL(mvpPhotoFile);
+        });
       }
-
-      const res = await callAction('save_mvp', { player_id: selectedMvp, photo_url: photoUrl });
+      const res = await callAction('save_mvp', { player_id: selectedMvp, ...(photoData ? { photo_data: photoData } : {}) });
       if (!res?.success) throw new Error(res?.error || 'Error');
       toast({ title: '⭐ MVP guardado' });
       setMvpOpen(false);

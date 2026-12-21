@@ -133,7 +133,7 @@ export const TeamDetailPage = () => {
         
         const { data: rostersData } = await supabase
           .from('team_rosters')
-          .select('*, participant:participants(*)')
+          .select('*, participant:participants(id,team_id,name,position,number,photo_url,created_at,age,matches_played,goals_scored,yellow_cards,red_cards)')
           .in('event_team_id', eventTeamIds);
 
         const rostersByEvent: Record<string, TournamentRoster> = {};

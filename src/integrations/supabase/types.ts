@@ -1316,6 +1316,14 @@ export type Database = {
         Args: { p_event_team_id: string }
         Returns: Json
       }
+      femd_admin_participants: {
+        Args: { p_search?: string; p_team_id?: string; p_dni?: string; p_ids?: string[]; p_offset?: number; p_limit?: number }
+        Returns: Database["public"]["Tables"]["participants"]["Row"][]
+      }
+      femd_admin_player_history: {
+        Args: { p_player_id: string }
+        Returns: Database["public"]["Tables"]["player_team_history"]["Row"][]
+      }
       find_roster_participant_matches: {
         Args: { p_first_name: string; p_last_name: string; p_token: string }
         Returns: Json

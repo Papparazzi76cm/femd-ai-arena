@@ -94,7 +94,7 @@ export const CardManagerDialog = ({
               .eq('event_team_id', etId);
             if (rosters && rosters.length > 0) {
               const pIds = rosters.map(r => r.participant_id);
-              const { data } = await supabase.from('participants').select('*').in('id', pIds);
+              const { data } = await supabase.from('participants').select('id,team_id,name,position,number,photo_url,created_at,age,matches_played,goals_scored,yellow_cards,red_cards').in('id', pIds);
               const jerseyMap = new Map(rosters.map(r => [r.participant_id, r.jersey_number]));
               return ((data || []) as Participant[])
                 .map(p => ({ ...p, number: jerseyMap.get(p.id) ?? null }))

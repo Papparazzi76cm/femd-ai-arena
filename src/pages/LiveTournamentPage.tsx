@@ -347,7 +347,7 @@ export const LiveTournamentPage = () => {
           typedGoals.forEach(goal => { if (goal.player_id) goalCounts.set(goal.player_id, (goalCounts.get(goal.player_id) || 0) + 1); });
           const playerIds = Array.from(goalCounts.keys());
           if (playerIds.length > 0) {
-            const { data: playersData } = await supabase.from('participants').select('*').in('id', playerIds);
+            const { data: playersData } = await supabase.from('participants').select('id,team_id,name,position,number,photo_url,created_at,age,matches_played,goals_scored,yellow_cards,red_cards').in('id', playerIds);
             if (playersData) {
               const typedPlayers = playersData as Participant[];
               const namesMap: PlayerNameMap = new Map();

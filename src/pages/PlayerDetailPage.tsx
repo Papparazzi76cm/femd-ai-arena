@@ -65,7 +65,7 @@ export const PlayerDetailPage = () => {
       // Fetch player data
       const { data: playerData, error: playerError } = await supabase
         .from('participants')
-        .select('*')
+        .select('id,team_id,name,position,number,photo_url,created_at,age,matches_played,goals_scored,yellow_cards,red_cards')
         .eq('id', id)
         .maybeSingle();
 
@@ -88,7 +88,7 @@ export const PlayerDetailPage = () => {
       }
 
       // Fetch history with team details
-      const historyData = await playerHistoryService.getByPlayer(id);
+      const historyData = await playerHistoryService.getPublicByPlayer(id);
       
       // Fetch team details for each history entry
       const historyWithTeams: TeamHistoryWithDetails[] = await Promise.all(

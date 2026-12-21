@@ -1,4 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
+import { PUBLIC_HISTORY_FIELDS } from '@/lib/publicFields';
 
 export interface PlayerTeamHistory {
   id: string;
@@ -18,25 +19,31 @@ export interface PlayerTeamHistory {
 
 export const playerHistoryService = {
   async getByPlayer(playerId: string): Promise<PlayerTeamHistory[]> {
+    const { data, error } = await supabase.rpc('femd_admin_player_history', { p_player_id: playerId });
+    if (error) throw error;
+    return data || [];
+  },
+
+  async getPublicByPlayer(playerId: string): Promise<PlayerTeamHistory[]> {
     const { data, error } = await supabase
       .from('player_team_history')
-      .select('*')
+      .select(PUBLIC_HISTORY_FIELDS)
       .eq('player_id', playerId)
       .order('start_date', { ascending: false });
     
     if (error) throw error;
-    return data || [];
+    return (data || []).map(row => ({ ...row, notes: null }));
   },
 
   async create(history: Omit<PlayerTeamHistory, 'id' | 'created_at'>): Promise<PlayerTeamHistory> {
     const { data, error } = await supabase
       .from('player_team_history')
       .insert(history)
-      .select()
+      .select(PUBLIC_HISTORY_FIELDS)
       .single();
     
     if (error) throw error;
-    return data;
+    return { ...data, notes: null };
   },
 
   async update(id: string, history: Partial<PlayerTeamHistory>): Promise<PlayerTeamHistory> {
@@ -44,11 +51,11 @@ export const playerHistoryService = {
       .from('player_team_history')
       .update(history)
       .eq('id', id)
-      .select()
+      .select(PUBLIC_HISTORY_FIELDS)
       .single();
     
     if (error) throw error;
-    return data;
+    return { ...data, notes: null };
   },
 
   async delete(id: string): Promise<void> {

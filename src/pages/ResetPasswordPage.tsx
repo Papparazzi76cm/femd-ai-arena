@@ -47,10 +47,10 @@ export const ResetPasswordPage = () => {
       return;
     }
 
-    if (password.length < 6) {
+    if (password.length < 12) {
       toast({
         title: "Error",
-        description: "La contraseña debe tener al menos 6 caracteres",
+        description: "La contraseña debe tener al menos 12 caracteres",
         variant: "destructive",
       });
       return;
@@ -112,7 +112,7 @@ export const ResetPasswordPage = () => {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
-                  minLength={6}
+                  minLength={12}
                   disabled={isLoading}
                 />
               </div>
@@ -125,7 +125,7 @@ export const ResetPasswordPage = () => {
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   required
-                  minLength={6}
+                  minLength={12}
                   disabled={isLoading}
                 />
               </div>

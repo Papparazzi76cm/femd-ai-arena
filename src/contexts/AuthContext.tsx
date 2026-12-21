@@ -47,6 +47,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const signUp = async (email: string, password: string, name: string) => {
+    if (password.length < 12) return { error: new Error("Utiliza al menos 12 caracteres.") };
     try {
       const { error } = await supabase.auth.signUp({
         email,

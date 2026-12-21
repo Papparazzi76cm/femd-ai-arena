@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { MessageCircle, X, Send, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { supabase } from '@/integrations/supabase/client';
 
 interface Message {
   role: 'user' | 'assistant';
@@ -37,15 +38,26 @@ export const ChatBot = () => {
     setIsLoading(true);
 
     try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        const question = userMessage.content.toLowerCase();
+        const answer = /inscri|registro|particip/.test(question)
+          ? 'Para inscribir un equipo, consulta el torneo en Nuestros Torneos y contacta con FEMD desde Contacto.'
+          : /fecha|horario|resultado|cruce|ubicaci|campo/.test(question)
+            ? 'En Nuestros Torneos encontrarás las fechas, sedes, calendarios y resultados publicados.'
+            : 'Puedes consultar los torneos y resultados en Nuestros Torneos o contactar con FEMD desde Contacto. Inicia sesión para hablar con el asistente de IA.';
+        setMessages(prev => [...prev, { role: 'assistant', content: answer }]);
+        return;
+      }
       const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat`;
       
       const response = await fetch(CHAT_URL, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+          'Authorization': `Bearer ${session.access_token}`,
         },
-        body: JSON.stringify({ messages: [...messages, userMessage] }),
+        body: JSON.stringify({ messages: [...messages, userMessage].slice(-8).map(m => ({role:m.role, content:m.content.slice(0,1500)})) }),
       });
 
       if (!response.ok) {

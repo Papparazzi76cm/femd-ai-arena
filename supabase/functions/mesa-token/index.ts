@@ -4,6 +4,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
   "X-Automatic-Brackets": "enabled",
+  "Cache-Control": "no-store",
+  "Referrer-Policy": "no-referrer",
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
@@ -121,7 +123,7 @@ serve(async (req: Request) => {
 
       return new Response(
         JSON.stringify({
-          assignment,
+          assignment: { id: assignment.id, match_id: assignment.match_id, mesa_name: assignment.mesa_name, status: assignment.status, accepted_at: assignment.accepted_at },
           match,
           homeTeam,
           awayTeam,
@@ -136,9 +138,14 @@ serve(async (req: Request) => {
 
     // POST: Handle actions (accept, reject, update_match)
     if (req.method === "POST") {
-      const body = await req.json();
+      const rawBody = await req.text();
+      if (rawBody.length > 2801000) return new Response(JSON.stringify({error:"Solicitud demasiado grande"}), {status:413,headers:{...corsHeaders,"Content-Type":"application/json"}});
+      const body = JSON.parse(rawBody);
 
       if (action === "accept") {
+        if (assignment.status === "rejected") {
+          return new Response(JSON.stringify({ error: "Asignación rechazada. Solicita otra al organizador." }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+        }
         const { error } = await supabaseAdmin
           .from("mesa_assignments")
           .update({ status: "accepted", accepted_at: new Date().toISOString() })
@@ -263,7 +270,7 @@ serve(async (req: Request) => {
         const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
         if (assignment.status !== "accepted") return json({ error: "Debes aceptar la asignación primero" }, 403);
         const matchId = assignment.match_id;
-        const { data: m } = await supabaseAdmin.from("matches").select("home_team_id, away_team_id").eq("id", matchId).single();
+        const { data: m } = await supabaseAdmin.from("matches").select("home_team_id, away_team_id, home_event_team_id, away_event_team_id").eq("id", matchId).single();
         if (!m) return json({ error: "Partido no encontrado" }, 404);
         const uuidRe = /^[0-9a-f-]{36}$/i;
         const validTeam = (t: unknown) => typeof t === "string" && (t === m.home_team_id || t === m.away_team_id);
@@ -300,11 +307,45 @@ serve(async (req: Request) => {
         }
         // save_mvp
         if (!uuidRe.test(String(body.player_id))) return json({ error: "Datos no válidos" }, 400);
-        const photo = typeof body.photo_url === "string" && body.photo_url.length < 1000 ? body.photo_url : null;
-        const { data: existing } = await supabaseAdmin.from("match_mvps").select("id, photo_url").eq("match_id", matchId).maybeSingle();
+        // Only a player of one of this match's teams can receive its MVP.
+        const rosterIds = [m.home_event_team_id, m.away_event_team_id].filter(Boolean);
+        if (rosterIds.length > 0) {
+          const { data: entries, error: rosterError } = await supabaseAdmin.from("team_rosters").select("id").in("event_team_id", rosterIds).eq("participant_id", body.player_id).limit(1);
+          if (rosterError) throw rosterError;
+          if (!entries?.length) {
+            const { data: player } = await supabaseAdmin.from("participants").select("team_id").eq("id",body.player_id).maybeSingle();
+            if (!player || !validTeam(player.team_id)) return json({error:"El jugador no pertenece a este partido"},400);
+          }
+        } else {
+          const { data: player } = await supabaseAdmin.from("participants").select("team_id").eq("id",body.player_id).maybeSingle();
+          if (!player || !validTeam(player.team_id)) return json({error:"El jugador no pertenece a este partido"},400);
+        }
+        const { data: existing, error: existingError } = await supabaseAdmin.from("match_mvps").select("id, photo_url").eq("match_id", matchId).maybeSingle();
+        if (existingError) throw existingError;
+        let photo = existing?.photo_url ?? null;
+        let newPath: string | null = null;
+        if (body.photo_data != null) {
+          if (typeof body.photo_data !== "string" || body.photo_data.length > 2800000) return json({error:"Foto demasiado grande"},413);
+          const image = body.photo_data.match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+={0,2})$/);
+          if (!image) return json({error:"Formato de foto no válido"},400);
+          let bytes: Uint8Array;
+          try { bytes = Uint8Array.from(atob(image[2]), c=>c.charCodeAt(0)); } catch { return json({error:"Foto no válida"},400); }
+          if (bytes.length > 2 * 1024 * 1024) return json({error:"Foto demasiado grande"},413);
+          const jpeg = bytes[0]===255 && bytes[1]===216 && bytes[2]===255;
+          const png = bytes[0]===137 && bytes[1]===80 && bytes[2]===78 && bytes[3]===71;
+          const webp = new TextDecoder().decode(bytes.slice(0,4)) === "RIFF" && new TextDecoder().decode(bytes.slice(8,12)) === "WEBP";
+          if (!(image[1]==="image/jpeg" && jpeg || image[1]==="image/png" && png || image[1]==="image/webp" && webp)) return json({error:"Contenido de imagen no válido"},400);
+          const ext = image[1]==="image/jpeg" ? "jpg" : image[1].slice(6);
+          newPath = `mvp/token/${matchId}/foto.${ext}`;
+          const { error: uploadError } = await supabaseAdmin.storage.from("imagenes-torneos").upload(newPath, bytes, {contentType:image[1],upsert:true,cacheControl:"0"});
+          if (uploadError) throw uploadError;
+          photo=supabaseAdmin.storage.from("imagenes-torneos").getPublicUrl(newPath).data.publicUrl + "?v=" + Date.now();
+        }
         const { error } = existing
-          ? await supabaseAdmin.from("match_mvps").update({ player_id: body.player_id, photo_url: photo ?? existing.photo_url }).eq("id", existing.id)
+          ? await supabaseAdmin.from("match_mvps").update({ player_id: body.player_id, photo_url: photo }).eq("id", existing.id)
           : await supabaseAdmin.from("match_mvps").insert({ match_id: matchId, player_id: body.player_id, photo_url: photo });
+        // A fixed per-match path prevents repeated uploads from accumulating unlimited objects.
+        // Never delete an existing MVP image on a later database error.
         if (error) throw error;
         return json({ success: true });
       }

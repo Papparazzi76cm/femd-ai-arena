@@ -316,7 +316,7 @@ export const MatchCard = ({
           if (homeETId) {
             const { data: rosters } = await supabase.from('team_rosters').select('participant_id, jersey_number').eq('event_team_id', homeETId).eq('roster_role', 'player');
             if (rosters && rosters.length > 0) {
-              const { data } = await supabase.from('participants').select('*').in('id', rosters.map(r => r.participant_id));
+              const { data } = await supabase.from('participants').select('id,team_id,name,position,number,photo_url,created_at,age,matches_played,goals_scored,yellow_cards,red_cards').in('id', rosters.map(r => r.participant_id));
               const jerseyMap = new Map(rosters.map(r => [r.participant_id, r.jersey_number]));
               homeRosterPlayers = (data || [])
                 .map((p: any) => ({ ...p, number: jerseyMap.get(p.id) ?? null }))
@@ -326,7 +326,7 @@ export const MatchCard = ({
           if (awayETId) {
             const { data: rosters } = await supabase.from('team_rosters').select('participant_id, jersey_number').eq('event_team_id', awayETId).eq('roster_role', 'player');
             if (rosters && rosters.length > 0) {
-              const { data } = await supabase.from('participants').select('*').in('id', rosters.map(r => r.participant_id));
+              const { data } = await supabase.from('participants').select('id,team_id,name,position,number,photo_url,created_at,age,matches_played,goals_scored,yellow_cards,red_cards').in('id', rosters.map(r => r.participant_id));
               const jerseyMap = new Map(rosters.map(r => [r.participant_id, r.jersey_number]));
               awayRosterPlayers = (data || [])
                 .map((p: any) => ({ ...p, number: jerseyMap.get(p.id) ?? null }))
@@ -338,7 +338,7 @@ export const MatchCard = ({
       // No fallback by team_id: stick to the roster of this event + category to
       // avoid mixing players from previous tournaments or other categories.
 
-      const { data: mvpData } = await supabase.from('match_mvps').select('*, player:participants(*)').eq('match_id', match.id).maybeSingle();
+      const { data: mvpData } = await supabase.from('match_mvps').select('*, player:participants(id,team_id,name,position,number,photo_url,created_at,age,matches_played,goals_scored,yellow_cards,red_cards)').eq('match_id', match.id).maybeSingle();
 
       setMvpPlayers([
         ...homeRosterPlayers.map((p: any) => ({ ...p, _teamName: homeTeamName })),
@@ -362,11 +362,14 @@ export const MatchCard = ({
     try {
       let photoUrl = currentMvp?.photo_url || null;
       if (mvpPhotoFile) {
-        const ext = mvpPhotoFile.name.split('.').pop();
-        const fileName = `mvp/${match.id}_${Date.now()}.${ext}`;
+        const ext = ({'image/jpeg':'jpg','image/png':'png','image/webp':'webp'} as Record<string,string>)[mvpPhotoFile.type];
+        if (!ext || mvpPhotoFile.size > 2 * 1024 * 1024) throw new Error('La foto debe ser JPG, PNG o WebP (máximo 2 MB).');
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) throw new Error('Inicia sesión para subir la foto.');
+        const fileName = `mvp/${user.id}/${match.id}/${crypto.randomUUID()}.${ext}`;
         const { error: uploadError } = await supabase.storage
           .from('imagenes-torneos')
-          .upload(fileName, mvpPhotoFile, { upsert: true });
+          .upload(fileName, mvpPhotoFile, { upsert: false });
         if (!uploadError) {
           const { data: urlData } = supabase.storage.from('imagenes-torneos').getPublicUrl(fileName);
           photoUrl = urlData.publicUrl;

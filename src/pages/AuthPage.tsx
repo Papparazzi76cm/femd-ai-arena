@@ -155,10 +155,10 @@ export const AuthPage = () => {
       return;
     }
 
-    if (signUpPassword.length < 6) {
+    if (signUpPassword.length < 12) {
       toast({
         title: "Error",
-        description: "La contraseña debe tener al menos 6 caracteres",
+        description: "La contraseña debe tener al menos 12 caracteres",
         variant: "destructive",
       });
       return;
@@ -311,7 +311,7 @@ export const AuthPage = () => {
                     onChange={(e) => setSignUpPassword(e.target.value)}
                     required
                     disabled={isLoading}
-                    minLength={6}
+                    minLength={12}
                   />
                 </div>
                 <div className="space-y-2">
@@ -324,7 +324,7 @@ export const AuthPage = () => {
                     onChange={(e) => setSignUpConfirmPassword(e.target.value)}
                     required
                     disabled={isLoading}
-                    minLength={6}
+                    minLength={12}
                   />
                 </div>
                 <Button

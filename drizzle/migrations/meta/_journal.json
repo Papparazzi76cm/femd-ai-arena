@@ -15,6 +15,13 @@
       "when": 1796157722944,
       "tag": "0001_tighten_write_policies",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797870349998,
+      "tag": "0002_femd_permissions_and_privacy",
+      "breakpoints": true
     }
   ]
 }

@@ -10,6 +10,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { rosterService } from '@/services/rosterService';
+import { participantService } from '@/services/participantService';
+import { PUBLIC_PARTICIPANT_FIELDS } from '@/lib/publicFields';
 import { EventTeam } from '@/types/tournament';
 import { Team, EventCategory, Participant, RosterRole, StaffPosition, TeamRoster } from '@/types/database';
 import { Users, Plus, Trash2, Search, UserPlus, ShieldCheck, Star, ChevronDown, ChevronUp } from 'lucide-react';
@@ -101,15 +103,7 @@ export const TournamentRosterManager = ({
     if (!searchQuery.trim()) return;
     try {
       setSearching(true);
-      const { data, error } = await supabase
-        .from('participants')
-        .select('*')
-        .or(`dni.ilike.%${searchQuery}%,name.ilike.%${searchQuery}%`)
-        .order('name')
-        .limit(20);
-
-      if (error) throw error;
-      setSearchResults(data || []);
+      setSearchResults(await participantService.searchAdmin(searchQuery.trim()));
     } catch (error) {
       console.error('Error searching:', error);
       toast({ title: 'Error', description: 'Error en la búsqueda', variant: 'destructive' });
@@ -172,7 +166,7 @@ export const TournamentRosterManager = ({
       const { data: participant, error: createError } = await supabase
         .from('participants')
         .insert(participantData)
-        .select()
+        .select(PUBLIC_PARTICIPANT_FIELDS)
         .single();
 
       if (createError) throw createError;

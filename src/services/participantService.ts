@@ -1,5 +1,6 @@
 import { supabase } from '@/integrations/supabase/client';
 import { Participant } from '@/types/database';
+import { PUBLIC_PARTICIPANT_FIELDS } from '@/lib/publicFields';
 
 export const participantService = {
   async getAll(): Promise<Participant[]> {
@@ -8,10 +9,7 @@ export const participantService = {
     const all: Participant[] = [];
     while (true) {
       const { data, error } = await supabase
-        .from('participants')
-        .select('*')
-        .order('name')
-        .range(from, from + pageSize - 1);
+        .rpc('femd_admin_participants', { p_offset: from, p_limit: pageSize });
       if (error) throw error;
       if (!data || data.length === 0) break;
       all.push(...data);
@@ -24,7 +22,7 @@ export const participantService = {
   async getByTeam(teamId: string): Promise<Participant[]> {
     const { data, error } = await supabase
       .from('participants')
-      .select('*')
+      .select(PUBLIC_PARTICIPANT_FIELDS)
       .eq('team_id', teamId)
       .order('number');
     
@@ -32,11 +30,23 @@ export const participantService = {
     return data || [];
   },
 
+  async getAdminByTeam(teamId: string): Promise<Participant[]> {
+    const { data, error } = await supabase.rpc('femd_admin_participants', { p_team_id: teamId });
+    if (error) throw error;
+    return (data || []) as Participant[];
+  },
+
+  async searchAdmin(search: string): Promise<Participant[]> {
+    const { data, error } = await supabase.rpc('femd_admin_participants', { p_search: search, p_limit: 20 });
+    if (error) throw error;
+    return (data || []) as Participant[];
+  },
+
   async create(participant: Omit<Participant, 'id' | 'created_at'>): Promise<Participant> {
     const { data, error } = await supabase
       .from('participants')
       .insert(participant)
-      .select()
+      .select(PUBLIC_PARTICIPANT_FIELDS)
       .single();
     
     if (error) throw error;
@@ -48,7 +58,7 @@ export const participantService = {
       .from('participants')
       .update(participant)
       .eq('id', id)
-      .select()
+      .select(PUBLIC_PARTICIPANT_FIELDS)
       .single();
     
     if (error) throw error;
