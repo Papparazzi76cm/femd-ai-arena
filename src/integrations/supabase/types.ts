@@ -439,6 +439,25 @@ export type Database = {
         }
         Relationships: []
       }
+      femd_chat_usage: {
+        Row: {
+          day: string
+          requests: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          day: string
+          requests?: number
+          user_id: string
+        }
+        Update: {
+          day?: string
+          requests?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
       fields: {
         Row: {
           created_at: string | null
@@ -1317,12 +1336,65 @@ export type Database = {
         Returns: Json
       }
       femd_admin_participants: {
-        Args: { p_search?: string; p_team_id?: string; p_dni?: string; p_ids?: string[]; p_offset?: number; p_limit?: number }
-        Returns: Database["public"]["Tables"]["participants"]["Row"][]
+        Args: {
+          p_dni?: string
+          p_ids?: string[]
+          p_limit?: number
+          p_offset?: number
+          p_search?: string
+          p_team_id?: string
+        }
+        Returns: {
+          age: number | null
+          birth_date: string | null
+          created_at: string | null
+          dni: string | null
+          goals_scored: number | null
+          id: string
+          matches_played: number | null
+          name: string
+          number: number | null
+          photo_url: string | null
+          position: string | null
+          red_cards: number | null
+          team_id: string | null
+          yellow_cards: number | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "participants"
+          isOneToOne: false
+          isSetofReturn: true
+        }
       }
       femd_admin_player_history: {
         Args: { p_player_id: string }
-        Returns: Database["public"]["Tables"]["player_team_history"]["Row"][]
+        Returns: {
+          category: string | null
+          created_at: string
+          end_date: string | null
+          goals_scored: number | null
+          id: string
+          matches_played: number | null
+          notes: string | null
+          player_id: string
+          red_cards: number | null
+          season: string | null
+          start_date: string
+          team_id: string
+          yellow_cards: number | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "player_team_history"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      femd_can_edit_match: { Args: { p_match_id: string }; Returns: boolean }
+      femd_reserve_chat_request: {
+        Args: { p_user_id: string }
+        Returns: boolean
       }
       find_roster_participant_matches: {
         Args: { p_first_name: string; p_last_name: string; p_token: string }
